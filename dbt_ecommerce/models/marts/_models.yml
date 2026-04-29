@@ -1,0 +1,72 @@
+version: 2
+
+models:
+
+  - name: dim_customer
+    description: "Customer dimension keyed on customer_unique_id (one row per real person, aggregated across all their orders)."
+    columns:
+      - name: customer_unique_id
+        description: "Stable identifier for the same person across orders."
+        tests:
+          - not_null
+          - unique
+      - name: lifetime_orders
+        description: "Total non-canceled orders by this customer."
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 1
+      - name: lifetime_value_brl
+        description: "Total BRL spent across all orders + freight."
+        tests:
+          - not_null
+      - name: customer_state
+        description: "Brazilian state (UF) two-letter code."
+
+  - name: dim_product
+    description: "Product dimension with lifetime sales metrics."
+    columns:
+      - name: product_id
+        tests:
+          - not_null
+          - unique
+      - name: category
+        description: "English category name. 'unknown' if missing in source."
+        tests:
+          - not_null
+      - name: gross_revenue_brl
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+
+  - name: fct_orders
+    description: "Order-grain fact table with payment + delivery + SLA metrics."
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+          - unique
+      - name: gross_value_brl
+        tests:
+          - not_null
+      - name: order_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['delivered', 'shipped', 'canceled', 'unavailable',
+                       'invoiced', 'processing', 'created', 'approved']
+      - name: is_late_delivery
+        description: "True if delivered more than the configured threshold days past the estimated date."
+
+  - name: mart_sales_monthly
+    description: "Monthly sales mart by (state, category) for the dashboard."
+    columns:
+      - name: order_month
+        tests:
+          - not_null
+      - name: gross_revenue_brl
+        tests:
+          - not_null
+      - name: on_time_delivery_rate
+        description: "Fraction (0..1) of orders delivered on or before estimated delivery date."

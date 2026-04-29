@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.duckdb
+*.duckdb.wal
+
+# dbt
+target/
+dbt_packages/
+logs/
+
+# dlt
+.dlt/
+_local/
+
+# Python
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Data
+data/olist/*.csv
+
+# Secrets
+.env

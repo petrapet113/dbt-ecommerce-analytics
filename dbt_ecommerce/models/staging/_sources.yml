@@ -1,0 +1,75 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Raw CSV tables loaded by dlt from the Olist Brazilian E-Commerce dataset."
+    schema: raw
+    tables:
+      - name: customers
+        description: "Customer master table. One row per customer."
+        columns:
+          - name: customer_id
+            description: "Per-order customer key. Use customer_unique_id for the actual person."
+            tests:
+              - not_null
+              - unique
+          - name: customer_unique_id
+            description: "Unique identifier for the same person across orders."
+          - name: customer_zip_code_prefix
+          - name: customer_city
+          - name: customer_state
+
+      - name: orders
+        description: "One row per order. Tracks order lifecycle timestamps."
+        columns:
+          - name: order_id
+            tests: [not_null, unique]
+          - name: customer_id
+            tests:
+              - not_null
+              - relationships:
+                  to: source('raw', 'customers')
+                  field: customer_id
+          - name: order_status
+          - name: order_purchase_timestamp
+          - name: order_delivered_customer_date
+          - name: order_estimated_delivery_date
+
+      - name: order_items
+        description: "One row per item per order. Multiple items can belong to one order."
+        columns:
+          - name: order_id
+            tests:
+              - not_null
+              - relationships:
+                  to: source('raw', 'orders')
+                  field: order_id
+          - name: order_item_id
+          - name: product_id
+            tests: [not_null]
+          - name: seller_id
+          - name: price
+          - name: freight_value
+
+      - name: products
+        description: "Product master."
+        columns:
+          - name: product_id
+            tests: [not_null, unique]
+          - name: product_category_name
+          - name: product_weight_g
+
+      - name: sellers
+        description: "Seller master."
+        columns:
+          - name: seller_id
+            tests: [not_null, unique]
+
+      - name: order_payments
+        description: "Payment events per order. Multiple payment rows per order are possible."
+
+      - name: order_reviews
+        description: "Customer reviews per order (1-5 stars)."
+
+      - name: product_category
+        description: "Translation table from Portuguese product category names to English."
